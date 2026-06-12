@@ -14,8 +14,28 @@ import { selectPlatformReleaseAssetName } from "./cli-release-asset";
 // same-repo builds, but it can also repair or bootstrap a managed copy in
 // userData on first launch when the bundled binary is missing or unusable.
 
-const GITHUB_LATEST_BASE =
-  "https://github.com/multica-ai/multica/releases/latest/download";
+declare const __MULTICA_CLI_RELEASE_BASE__: string | undefined;
+
+const GITHUB_LATEST_BASE = trimTrailingSlash(
+  buildTimeValue("MULTICA_CLI_RELEASE_BASE", () =>
+    typeof __MULTICA_CLI_RELEASE_BASE__ === "undefined"
+      ? undefined
+      : __MULTICA_CLI_RELEASE_BASE__,
+  ) || "https://github.com/kaylazqq/mattermost-study/releases/latest/download",
+);
+
+function buildTimeValue(
+  envName: string,
+  readDefinedConstant: () => string | undefined,
+): string | undefined {
+  const defined = readDefinedConstant();
+  if (defined !== undefined) return defined;
+  return process.env[envName];
+}
+
+function trimTrailingSlash(value: string): string {
+  return value.replace(/\/+$/, "");
+}
 
 function binaryName(): string {
   return process.platform === "win32" ? "multica.exe" : "multica";

@@ -13,12 +13,36 @@ export type RuntimeConfigResult =
   | { ok: true; config: RuntimeConfig }
   | { ok: false; error: RuntimeConfigError };
 
-export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
+declare const __MULTICA_DESKTOP_API_URL__: string | undefined;
+declare const __MULTICA_DESKTOP_WS_URL__: string | undefined;
+declare const __MULTICA_DESKTOP_APP_URL__: string | undefined;
+
+const LOCAL_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
   schemaVersion: 1,
-  apiUrl: "https://api.multica.ai",
-  wsUrl: "wss://api.multica.ai/ws",
-  appUrl: "https://multica.ai",
+  apiUrl: "http://localhost:8080",
+  wsUrl: "ws://localhost:8080/ws",
+  appUrl: "http://localhost:3000",
 });
+
+export const DEFAULT_RUNTIME_CONFIG: RuntimeConfig = Object.freeze(
+  runtimeConfigFromBuildEnv({
+    apiUrl: buildTimeValue("MULTICA_DESKTOP_API_URL", () =>
+      typeof __MULTICA_DESKTOP_API_URL__ === "undefined"
+        ? undefined
+        : __MULTICA_DESKTOP_API_URL__,
+    ),
+    wsUrl: buildTimeValue("MULTICA_DESKTOP_WS_URL", () =>
+      typeof __MULTICA_DESKTOP_WS_URL__ === "undefined"
+        ? undefined
+        : __MULTICA_DESKTOP_WS_URL__,
+    ),
+    appUrl: buildTimeValue("MULTICA_DESKTOP_APP_URL", () =>
+      typeof __MULTICA_DESKTOP_APP_URL__ === "undefined"
+        ? undefined
+        : __MULTICA_DESKTOP_APP_URL__,
+    ),
+  }),
+);
 
 const LOCAL_DEV_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
   schemaVersion: 1,
@@ -31,6 +55,27 @@ export interface RuntimeConfigEnv {
   apiUrl?: string;
   wsUrl?: string;
   appUrl?: string;
+}
+
+export function runtimeConfigFromBuildEnv(env: RuntimeConfigEnv): RuntimeConfig {
+  const apiUrl = normalizeHttpUrl(
+    env.apiUrl || LOCAL_RUNTIME_CONFIG.apiUrl,
+    "MULTICA_DESKTOP_API_URL",
+  );
+  return {
+    schemaVersion: 1,
+    apiUrl,
+    wsUrl: env.wsUrl
+      ? normalizeWsUrl(env.wsUrl, "MULTICA_DESKTOP_WS_URL")
+      : env.apiUrl
+        ? deriveWsUrl(apiUrl)
+        : LOCAL_RUNTIME_CONFIG.wsUrl,
+    appUrl: env.appUrl
+      ? normalizeHttpUrl(env.appUrl, "MULTICA_DESKTOP_APP_URL")
+      : env.apiUrl
+        ? deriveAppUrl(apiUrl)
+        : LOCAL_RUNTIME_CONFIG.appUrl,
+  };
 }
 
 export function runtimeConfigFromDevEnv(env: RuntimeConfigEnv): RuntimeConfig {
@@ -176,4 +221,17 @@ function joinPath(base: string, suffix: string): string {
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
+}
+
+function buildTimeValue(
+  envName: string,
+  readDefinedConstant: () => string | undefined,
+): string | undefined {
+  const defined = readDefinedConstant();
+  if (defined !== undefined) return defined;
+  return (
+    globalThis as typeof globalThis & {
+      process?: { env?: Record<string, string | undefined> };
+    }
+  ).process?.env?.[envName];
 }

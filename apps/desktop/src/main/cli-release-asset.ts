@@ -53,9 +53,14 @@ export function selectPlatformReleaseAssetName(
     );
   }
 
-  const legacyName = `multica_${os}_${mappedArch}.${ext}`;
-  if (names.includes(legacyName)) {
-    return legacyName;
+  const legacyNames = [`multica_${os}_${mappedArch}.${ext}`];
+  if (os === "windows") {
+    legacyNames.push(`multica_${os}_${mappedArch}.zip`);
+  }
+  for (const legacyName of legacyNames) {
+    if (names.includes(legacyName)) {
+      return legacyName;
+    }
   }
 
   throw new Error(`no release asset found for current platform: ${suffix}`);

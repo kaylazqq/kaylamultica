@@ -3,16 +3,30 @@ import {
   DEFAULT_RUNTIME_CONFIG,
   deriveWsUrl,
   parseRuntimeConfig,
+  runtimeConfigFromBuildEnv,
   runtimeConfigFromDevEnv,
 } from "./runtime-config";
 
 describe("runtime config", () => {
-  it("uses cloud defaults without a desktop.json file", () => {
+  it("uses local server defaults without a desktop.json file", () => {
     expect(DEFAULT_RUNTIME_CONFIG).toEqual({
       schemaVersion: 1,
-      apiUrl: "https://api.multica.ai",
-      wsUrl: "wss://api.multica.ai/ws",
-      appUrl: "https://multica.ai",
+      apiUrl: "http://localhost:8080",
+      wsUrl: "ws://localhost:8080/ws",
+      appUrl: "http://localhost:3000",
+    });
+  });
+
+  it("uses build-time desktop env and derives missing URLs", () => {
+    expect(
+      runtimeConfigFromBuildEnv({
+        apiUrl: "https://api.internal.example.com/",
+      }),
+    ).toEqual({
+      schemaVersion: 1,
+      apiUrl: "https://api.internal.example.com",
+      wsUrl: "wss://api.internal.example.com/ws",
+      appUrl: "https://internal.example.com",
     });
   });
 

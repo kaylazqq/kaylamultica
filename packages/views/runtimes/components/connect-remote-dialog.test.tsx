@@ -66,16 +66,16 @@ const ligatureClasses = [
 ];
 
 describe("ConnectRemoteDialog", () => {
-  it("uses cloud setup commands by default", () => {
+  it("uses local setup commands by default", () => {
     const { baseElement } = renderDialog();
 
     expect(baseElement).toHaveTextContent("multica setup");
     expect(baseElement).not.toHaveTextContent("multica setup self-host");
     expect(baseElement).toHaveTextContent(
-      "multica config set server_url https://api.multica.ai",
+      "multica config set server_url http://localhost:8080",
     );
     expect(baseElement).toHaveTextContent(
-      "multica config set app_url https://multica.ai",
+      "multica config set app_url http://localhost:3000",
     );
   });
 

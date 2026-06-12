@@ -21,7 +21,10 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..", "..");
-const serverDir = join(repoRoot, "server");
+const externalServerDir = process.env.MULTICA_SERVER_DIR;
+const serverDir = externalServerDir
+  ? resolve(normalizeInputPath(externalServerDir))
+  : join(repoRoot, "server");
 
 const PLATFORM_TO_GOOS = {
   darwin: "darwin",
@@ -74,9 +77,24 @@ const srcBinary = join(serverDir, "bin", `${goos}-${goarch}`, binName);
 const destDir = join(repoRoot, "apps", "desktop", "resources", "bin");
 const destBinary = join(destDir, binName);
 
-function sh(cmd) {
+function normalizeInputPath(value) {
+  if (process.platform !== "win32") return value;
+  const driveMatch = value.match(/^\/([a-zA-Z])(?:\/(.*))?$/);
+  if (driveMatch) {
+    const [, drive, rest = ""] = driveMatch;
+    return `${drive.toUpperCase()}:\\${rest.replaceAll("/", "\\")}`;
+  }
+  const cygdriveMatch = value.match(/^\/cygdrive\/([a-zA-Z])(?:\/(.*))?$/);
+  if (cygdriveMatch) {
+    const [, drive, rest = ""] = cygdriveMatch;
+    return `${drive.toUpperCase()}:\\${rest.replaceAll("/", "\\")}`;
+  }
+  return value;
+}
+
+function sh(cmd, cwd = repoRoot) {
   try {
-    return execSync(cmd, { encoding: "utf-8" }).trim();
+    return execSync(cmd, { cwd, encoding: "utf-8" }).trim();
   } catch {
     return "";
   }
@@ -100,12 +118,28 @@ async function exists(p) {
   }
 }
 
+if (!(await exists(serverDir))) {
+  throw new Error(
+    `[bundle-cli] server directory not found: ${serverDir}. ` +
+      "Set MULTICA_SERVER_DIR to a valid multica-server checkout or unset it to use the monorepo server/ directory.",
+  );
+}
+
+const cliPackageDir = join(serverDir, "cmd", "multica");
+if (!(await exists(cliPackageDir))) {
+  throw new Error(
+    `[bundle-cli] CLI package not found: ${cliPackageDir}. ` +
+      "MULTICA_SERVER_DIR must point at the server module that contains cmd/multica.",
+  );
+}
+
 if (hasGo()) {
-  const version = sh("git describe --tags --always --dirty") || "dev";
-  const commit = sh("git rev-parse --short HEAD") || "unknown";
+  const version = sh("git describe --tags --always --dirty", serverDir) || "dev";
+  const commit = sh("git rev-parse --short HEAD", serverDir) || "unknown";
   const date = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const ldflags = `-X main.version=${version} -X main.commit=${commit} -X main.date=${date}`;
 
+  console.log(`[bundle-cli] serverDir=${serverDir}`);
   console.log(
     `[bundle-cli] go build → ${srcBinary} (${goos}/${goarch}, version=${version} commit=${commit})`,
   );
@@ -132,6 +166,12 @@ if (hasGo()) {
     },
   );
 } else {
+  if (externalServerDir) {
+    throw new Error(
+      "[bundle-cli] `go` not found in PATH while MULTICA_SERVER_DIR is set; " +
+        "cannot build the configured internal CLI.",
+    );
+  }
   console.warn(
     "[bundle-cli] `go` not found in PATH — skipping CLI build. " +
       "Desktop will use whatever is already in resources/bin/, or fall back " +

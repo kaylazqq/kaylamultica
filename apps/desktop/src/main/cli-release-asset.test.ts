@@ -47,6 +47,14 @@ describe("selectPlatformReleaseAssetName", () => {
     );
   });
 
+  it("falls back to the unversioned windows zip archive", () => {
+    const assetNames = ["checksums.txt", "multica_windows_arm64.zip"];
+
+    expect(selectPlatformReleaseAssetName(assetNames, "win32", "arm64")).toBe(
+      "multica_windows_arm64.zip",
+    );
+  });
+
   it("fails when the current platform asset is missing", () => {
     expect(() =>
       selectPlatformReleaseAssetName(
