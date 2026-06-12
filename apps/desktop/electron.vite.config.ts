@@ -12,6 +12,15 @@ const buildTimeDesktopEnv = {
   __MULTICA_DESKTOP_WS_URL__: defineString(process.env.MULTICA_DESKTOP_WS_URL),
   __MULTICA_DESKTOP_APP_URL__: defineString(process.env.MULTICA_DESKTOP_APP_URL),
   __MULTICA_CLI_RELEASE_BASE__: defineString(process.env.MULTICA_CLI_RELEASE_BASE),
+  __MULTICA_DESKTOP_DEMO_AUTH_BYPASS__: defineString(
+    process.env.MULTICA_DESKTOP_DEMO_AUTH_BYPASS,
+  ),
+  __MULTICA_DESKTOP_DEMO_AUTH_EMAIL__: defineString(
+    process.env.MULTICA_DESKTOP_DEMO_AUTH_EMAIL,
+  ),
+  __MULTICA_DESKTOP_DEMO_AUTH_CODE__: defineString(
+    process.env.MULTICA_DESKTOP_DEMO_AUTH_CODE,
+  ),
 };
 
 export default defineConfig({

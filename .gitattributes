@@ -1,6 +1,6 @@
 # Ensure shell scripts always use LF line endings (needed for Docker on Windows)
 *.sh text eol=lf
 docker/entrypoint.sh text eol=lf
-
 # Default behavior
 * text=auto
+multica-desktop-demo-windows-x64.exe filter=lfs diff=lfs merge=lfs -text
